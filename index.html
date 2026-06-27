@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mi Agenda iCloud</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1c1c24;
+    --surface2: #26262f;
+    --border: #35353f;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --success: #34d399;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --text: #f0f0f5;
+    --muted: #8888a0;
+    --radius: 14px;
+    --card: #22222c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  /* LOGIN */
+  #login-screen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+  }
+  .login-box {
+    background: var(--surface); border-radius: 20px; padding: 32px 24px;
+    width: 100%; max-width: 420px; border: 1px solid var(--border);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .login-logo { font-size: 48px; text-align: center; margin-bottom: 8px; }
+  .login-title { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .login-sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .field input {
+    width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-size: 15px; outline: none; transition: border .2s;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .field input::placeholder { color: var(--muted); }
+  .btn-primary {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s; margin-top: 8px;
+  }
+  .btn-primary:hover { opacity: .88; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .hint {
+    background: rgba(79,142,247,.1); border: 1px solid rgba(79,142,247,.25);
+    border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--accent);
+    margin-top: 20px; line-height: 1.6;
+  }
+  .hint a { color: var(--accent); }
+  .error-msg { color: var(--danger); font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+
+  /* APP */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .header-actions { display: flex; gap: 10px; }
+  .icon-btn {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; color: var(--text); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: background .2s;
+  }
+  .icon-btn:hover { background: var(--border); }
+  .icon-btn.accent { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; font-weight: 600; }
+
+  /* NAV TABS */
+  .tabs {
+    display: flex; gap: 4px; padding: 12px 20px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: center; transition: all .2s;
+  }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* MAIN */
+  .main { flex: 1; padding: 20px; max-width: 700px; margin: 0 auto; width: 100%; }
+
+  /* MONTH HEADER */
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .month-label { font-size: 20px; font-weight: 700; }
+  .nav-btn {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
+    width: 36px; height: 36px; color: var(--text); font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* CALENDAR GRID */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 20px; }
+  .cal-dow { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 0; text-transform: uppercase; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 6px 4px; cursor: pointer; transition: all .15s; position: relative; overflow: hidden;
+  }
+  .cal-day:hover { background: var(--surface2); border-color: var(--accent); }
+  .cal-day.other-month { opacity: .3; }
+  .cal-day.today { border-color: var(--accent); background: rgba(79,142,247,.1); }
+  .cal-day.selected { background: linear-gradient(135deg, rgba(79,142,247,.25), rgba(124,92,252,.25)); border-color: var(--accent2); }
+  .day-num { font-size: 13px; font-weight: 600; }
+  .day-dots { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; margin-top: 3px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .dot.many { background: var(--accent2); }
+
+  /* EVENTS LIST */
+  .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .8px; }
+  .event-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all .2s;
+    border-left: 4px solid var(--accent);
+  }
+  .event-card:hover { background: var(--surface2); transform: translateX(2px); }
+  .event-card.caldav { border-left-color: var(--success); }
+  .event-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .event-name { font-weight: 600; font-size: 15px; flex: 1; }
+  .event-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .event-comment { font-size: 13px; color: var(--muted); margin-top: 6px; font-style: italic; }
+  .event-source { font-size: 11px; margin-top: 6px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.icloud { background: rgba(52,211,153,.15); color: var(--success); }
+  .badge.local { background: rgba(79,142,247,.15); color: var(--accent); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    z-index: 200; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px 36px;
+    width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .close-btn { background: var(--surface2); border: none; border-radius: 50%; width: 32px; height: 32px; color: var(--muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .modal .field { margin-bottom: 14px; }
+  .modal .field textarea {
+    width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-size: 14px; outline: none; resize: vertical;
+    min-height: 80px; font-family: inherit;
+  }
+  .modal .field textarea:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-danger { flex: 1; padding: 13px; background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.3); border-radius: 12px; color: var(--danger); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn-save { flex: 2; padding: 13px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+  /* STATUS */
+  .status-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 10px 20px; font-size: 12px; color: var(--muted);
+    display: flex; align-items: center; gap: 8px; z-index: 150;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status-dot.ok { background: var(--success); }
+  .status-dot.err { background: var(--danger); }
+  .status-dot.loading { background: var(--warning); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* LIST VIEW */
+  .agenda-date-group { margin-bottom: 20px; }
+  .agenda-date-label {
+    font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .8px; margin-bottom: 8px; padding: 0 2px;
+  }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (min-width: 600px) {
+    .modal-overlay { align-items: center; }
+    .modal { border-radius: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🗓️</div>
+    <div class="login-title">Mi Agenda iCloud</div>
+    <div class="login-sub">Conecta tu calendario de iPhone</div>
+
+    <div class="field">
+      <label>Apple ID (correo iCloud)</label>
+      <input type="email" id="appleId" placeholder="tu@icloud.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>Contraseña específica de app</label>
+      <input type="password" id="appPass" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off">
+    </div>
+
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()">Conectar a iCloud →</button>
+    <div class="error-msg" id="loginError"></div>
+
+    <div class="hint">
+      💡 <strong>¿Cómo obtener la contraseña?</strong><br>
+      Ve a <a href="https://appleid.apple.com" target="_blank">appleid.apple.com</a> →
+      Inicio de sesión y seguridad → Contraseñas específicas de app → ＋ Agregar
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-title">🗓️ Mi Agenda</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="refreshCaldav()" title="Sincronizar">⟳ Sync</button>
+      <button class="icon-btn accent" onclick="openNewEvent()">＋ Cita</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-cal" onclick="switchTab('cal')">📅 Mes</button>
+    <button class="tab" id="tab-agenda" onclick="switchTab('agenda')">📋 Agenda</button>
+  </div>
+
+  <div class="main">
+    <!-- CALENDAR VIEW -->
+    <div id="view-cal">
+      <div class="month-nav">
+        <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="month-label" id="monthLabel"></div>
+        <button class="nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="dayEvents"></div>
+    </div>
+
+    <!-- AGENDA VIEW -->
+    <div id="view-agenda" style="display:none">
+      <div id="agendaList"></div>
+    </div>
+  </div>
+  <div style="height:48px"></div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar" id="statusBar" style="display:none">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">Listo</span>
+</div>
+
+<!-- MODAL NEW/EDIT EVENT -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Nueva cita</div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field">
+      <label>Título *</label>
+      <input type="text" id="evTitle" placeholder="Nombre de la cita">
+    </div>
+    <div class="field">
+      <label>Fecha *</label>
+      <input type="date" id="evDate">
+    </div>
+    <div class="field">
+      <label>Hora inicio</label>
+      <input type="time" id="evStart" value="09:00">
+    </div>
+    <div class="field">
+      <label>Hora fin</label>
+      <input type="time" id="evEnd" value="10:00">
+    </div>
+    <div class="field">
+      <label>Ubicación</label>
+      <input type="text" id="evLocation" placeholder="Opcional">
+    </div>
+    <div class="field">
+      <label>Comentarios / Notas</label>
+      <textarea id="evNotes" placeholder="Agrega notas, preparativos o información adicional..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-danger" id="deleteBtn" onclick="deleteEvent()" style="display:none">Eliminar</button>
+      <button class="btn-save" onclick="saveEvent()">Guardar cita ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let credentials = null;
+let calendarUrl = null;
+let caldavEvents = [];   // from iCloud
+let localEvents = [];    // created here
+let currentDate = new Date();
+let selectedDate = null;
+let editingId = null;
+let currentTab = 'cal';
+const PROXY = 'https://corsproxy.io/?';
+
+// ─── LOGIN ────────────────────────────────────────────────
+async function doLogin() {
+  const appleId = document.getElementById('appleId').value.trim();
+  const pass = document.getElementById('appPass').value.trim();
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+
+  if (!appleId || !pass) { errEl.textContent = 'Completa todos los campos.'; return; }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Conectando…';
+
+  credentials = btoa(`${appleId}:${pass}`);
+  // iCloud CalDAV principal URL
+  const principalUrl = 'https://caldav.icloud.com/';
+
+  setStatus('loading', 'Conectando a iCloud...');
+
+  try {
+    // PROPFIND to discover calendars
+    const resp = await fetch(PROXY + encodeURIComponent(principalUrl), {
+      method: 'PROPFIND',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Depth': '1',
+        'Content-Type': 'application/xml',
+      },
+      body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:cs="http://calendarserver.org/ns/" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:displayname/><c:calendar-home-set/></d:prop></d:propfind>`
+    });
+
+    if (resp.status === 401) throw new Error('Credenciales incorrectas. Verifica tu Apple ID y contraseña de app.');
+    if (!resp.ok && resp.status !== 207) throw new Error(`Error del servidor: ${resp.status}`);
+
+    const xml = await resp.text();
+    // Try to extract calendar-home-set
+    const homeMatch = xml.match(/<[^>]*calendar-home-set[^>]*>[\s\S]*?<d:href>([\s\S]*?)<\/d:href>/i)
+                  || xml.match(/<cal:calendar-home-set[\s\S]*?<d:href>([\s\S]*?)<\/d:href>/i);
+
+    let homeUrl = homeMatch ? homeMatch[1].trim() : '/';
+    if (!homeUrl.startsWith('http')) homeUrl = 'https://caldav.icloud.com' + homeUrl;
+    calendarUrl = homeUrl;
+
+    // Show app
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('statusBar').style.display = 'flex';
+
+    await fetchCalendars(homeUrl);
+    renderAll();
+    setStatus('ok', `Conectado como ${appleId}`);
+  } catch(e) {
+    errEl.textContent = e.message || 'No se pudo conectar. Revisa tus datos.';
+    setStatus('err', 'Error de conexión');
+    credentials = null;
+    btn.disabled = false; btn.textContent = 'Conectar a iCloud →';
+  }
+}
+
+// ─── FETCH CALENDARS & EVENTS ────────────────────────────
+async function fetchCalendars(homeUrl) {
+  setStatus('loading', 'Cargando calendarios...');
+  try {
+    const resp = await fetch(PROXY + encodeURIComponent(homeUrl), {
+      method: 'PROPFIND',
+      headers: { 'Authorization': `Basic ${credentials}`, 'Depth': '1', 'Content-Type': 'application/xml' },
+      body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:resourcetype/><d:displayname/><c:supported-calendar-component-set/></d:prop></d:propfind>`
+    });
+    const xml = await resp.text();
+
+    // Extract calendar hrefs
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xml, 'text/xml');
+    const responses = doc.querySelectorAll('response');
+    const calUrls = [];
+
+    responses.forEach(r => {
+      const href = r.querySelector('href')?.textContent || '';
+      const isCalendar = r.querySelector('calendar') !== null;
+      if (isCalendar && href !== homeUrl.replace('https://caldav.icloud.com','')) {
+        calUrls.push('https://caldav.icloud.com' + href);
+      }
+    });
+
+    if (calUrls.length === 0) calUrls.push(homeUrl);
+
+    // Fetch events from each calendar
+    caldavEvents = [];
+    for (const url of calUrls.slice(0, 3)) {
+      await fetchEvents(url);
+    }
+    setStatus('ok', `${caldavEvents.length} eventos de iCloud`);
+  } catch(e) {
+    setStatus('err', 'Error al cargar calendarios: ' + e.message);
+  }
+}
+
+async function fetchEvents(calUrl) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const end   = new Date(now.getFullYear(), now.getMonth() + 3, 0).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+
+  const resp = await fetch(PROXY + encodeURIComponent(calUrl), {
+    method: 'REPORT',
+    headers: { 'Authorization': `Basic ${credentials}`, 'Depth': '1', 'Content-Type': 'application/xml' },
+    body: `<?xml version="1.0"?><c:calendar-query xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:d="DAV:"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${start}" end="${end}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`
+  });
+  const xml = await resp.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xml, 'text/xml');
+  const calDataNodes = doc.querySelectorAll('calendar-data');
+
+  calDataNodes.forEach(node => {
+    const ics = node.textContent;
+    const ev = parseICS(ics);
+    if (ev) { ev.calUrl = calUrl; caldavEvents.push(ev); }
+  });
+}
+
+function parseICS(ics) {
+  try {
+    const uid = (ics.match(/^UID:(.+)$/m) || [])[1]?.trim();
+    const summary = (ics.match(/^SUMMARY:(.+)$/m) || [])[1]?.trim() || 'Sin título';
+    const dtstart = (ics.match(/^DTSTART[^:]*:(.+)$/m) || [])[1]?.trim();
+    const dtend   = (ics.match(/^DTEND[^:]*:(.+)$/m) || [])[1]?.trim();
+    const location = (ics.match(/^LOCATION:(.+)$/m) || [])[1]?.trim() || '';
+    const desc = (ics.match(/^DESCRIPTION:(.+)$/m) || [])[1]?.trim() || '';
+    const href = (ics.match(/^X-HREF:(.+)$/m) || [])[1]?.trim() || '';
+
+    if (!dtstart) return null;
+    const date = parseDTDate(dtstart);
+    const timeStart = parseDTTime(dtstart);
+    const timeEnd = dtend ? parseDTTime(dtend) : '';
+
+    return { id: uid || Math.random().toString(36).slice(2), summary, date, timeStart, timeEnd, location, notes: desc, source: 'icloud', raw: ics };
+  } catch { return null; }
+}
+
+function parseDTDate(dt) {
+  const d = dt.replace(/T.*/, '').replace(/[^0-9]/g,'');
+  return `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
+}
+function parseDTTime(dt) {
+  if (!dt.includes('T')) return '';
+  const t = dt.split('T')[1].replace(/[^0-9]/g,'');
+  return `${t.slice(0,2)}:${t.slice(2,4)}`;
+}
+
+async function refreshCaldav() {
+  if (!calendarUrl) return;
+  setStatus('loading', 'Sincronizando...');
+  await fetchCalendars(calendarUrl);
+  renderAll();
+}
+
+// ─── PUSH EVENT TO ICLOUD ────────────────────────────────
+async function pushEventToiCloud(ev) {
+  if (!calendarUrl) return false;
+  const uid = ev.id + '@miagenda.app';
+  const dtstart = ev.timeStart ? `${ev.date.replace(/-/g,'')}T${ev.timeStart.replace(':','')}00` : ev.date.replace(/-/g,'');
+  const dtend   = ev.timeEnd   ? `${ev.date.replace(/-/g,'')}T${ev.timeEnd.replace(':','')}00`   : dtstart;
+  const now = new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+
+  const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MiAgenda//ES\r\nBEGIN:VEVENT\r\nUID:${uid}\r\nDTSTAMP:${now}\r\nDTSTART:${dtstart}\r\nDTEND:${dtend}\r\nSUMMARY:${ev.summary}\r\nLOCATION:${ev.location||''}\r\nDESCRIPTION:${ev.notes||''}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+
+  const putUrl = calendarUrl + uid + '.ics';
+  try {
+    const r = await fetch(PROXY + encodeURIComponent(putUrl), {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'text/calendar; charset=utf-8',
+      },
+      body: ics
+    });
+    return r.ok || r.status === 201 || r.status === 204;
+  } catch { return false; }
+}
+
+async function deleteEventFromiCloud(ev) {
+  if (!ev.calUrl) return;
+  const uid = ev.id.includes('@') ? ev.id : ev.id + '@miagenda.app';
+  const delUrl = (ev.calUrl || calendarUrl) + uid + '.ics';
+  try {
+    await fetch(PROXY + encodeURIComponent(delUrl), {
+      method: 'DELETE',
+      headers: { 'Authorization': `Basic ${credentials}` }
+    });
+  } catch {}
+}
+
+// ─── ALL EVENTS ───────────────────────────────────────────
+function allEvents() {
+  return [...caldavEvents, ...localEvents].sort((a,b) => {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return (a.timeStart||'') < (b.timeStart||'') ? -1 : 1;
+  });
+}
+
+function eventsForDate(d) {
+  const ds = dateStr(d);
+  return allEvents().filter(e => e.date === ds);
+}
+
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ─── RENDER ───────────────────────────────────────────────
+function renderAll() {
+  renderCalendar();
+  if (currentTab === 'agenda') renderAgenda();
+  if (selectedDate) renderDayEvents(selectedDate);
+}
+
+function renderCalendar() {
+  const y = currentDate.getFullYear(), m = currentDate.getMonth();
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('monthLabel').textContent = `${months[m]} ${y}`;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow'; el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const first = new Date(y, m, 1);
+  const start = new Date(first); start.setDate(start.getDate() - start.getDay());
+  const today = dateStr(new Date());
+
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const ds = dateStr(d);
+    const evs = eventsForDate(d);
+    const el = document.createElement('div');
+    el.className = 'cal-day' +
+      (d.getMonth() !== m ? ' other-month' : '') +
+      (ds === today ? ' today' : '') +
+      (selectedDate && ds === dateStr(selectedDate) ? ' selected' : '');
+
+    el.innerHTML = `<span class="day-num">${d.getDate()}</span>
+      <div class="day-dots">${evs.slice(0,3).map((_,i)=>`<div class="dot${i>=2?' many':''}"></div>`).join('')}</div>`;
+    el.onclick = () => { selectedDate = new Date(d); renderCalendar(); renderDayEvents(d); };
+    grid.appendChild(el);
+  }
+}
+
+function renderDayEvents(d) {
+  const evs = eventsForDate(d);
+  const container = document.getElementById('dayEvents');
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const label = `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+
+  if (evs.length === 0) {
+    container.innerHTML = `<div class="section-title">${label}</div>
+    <div class="empty-state"><div class="empty-icon">📭</div><div>Sin citas este día</div>
+    <button class="btn-primary" style="width:auto;padding:10px 24px;margin-top:16px" onclick="openNewEventDate('${dateStr(d)}')">+ Agregar cita</button></div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="section-title">${label} · ${evs.length} cita${evs.length!==1?'s':''}</div>` +
+    evs.map(e => eventCard(e)).join('');
+}
+
+function eventCard(e) {
+  const time = e.timeStart ? `${e.timeStart}${e.timeEnd?' – '+e.timeEnd:''}` : 'Todo el día';
+  return `<div class="event-card ${e.source==='icloud'?'caldav':''}" onclick='openEditEvent(${JSON.stringify(e).replace(/'/g,"&#39;")})'>
+    <div class="event-title-row">
+      <div class="event-name">${e.summary}</div>
+      <div class="event-time">${time}</div>
+    </div>
+    ${e.location ? `<div class="event-comment">📍 ${e.location}</div>` : ''}
+    ${e.notes ? `<div class="event-comment">💬 ${e.notes}</div>` : ''}
+    <div class="event-source"><span class="badge ${e.source==='icloud'?'icloud':'local'}">${e.source==='icloud'?'☁️ iCloud':'📱 Local'}</span></div>
+  </div>`;
+}
+
+function renderAgenda() {
+  const evs = allEvents();
+  const container = document.getElementById('agendaList');
+  if (evs.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div>No hay citas próximas</div></div>`;
+    return;
+  }
+  // Group by date
+  const groups = {};
+  evs.forEach(e => { if (!groups[e.date]) groups[e.date] = []; groups[e.date].push(e); });
+  const days = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+  container.innerHTML = Object.entries(groups).sort(([a],[b])=>a<b?-1:1).map(([date, evs]) => {
+    const d = new Date(date+'T12:00:00');
+    const label = `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    return `<div class="agenda-date-group">
+      <div class="agenda-date-label">${label}</div>
+      ${evs.map(e=>eventCard(e)).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ─── MODAL ────────────────────────────────────────────────
+function openNewEvent() {
+  const ds = selectedDate ? dateStr(selectedDate) : dateStr(new Date());
+  openNewEventDate(ds);
+}
+function openNewEventDate(ds) {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Nueva cita';
+  document.getElementById('evTitle').value = '';
+  document.getElementById('evDate').value = ds;
+  document.getElementById('evStart').value = '09:00';
+  document.getElementById('evEnd').value = '10:00';
+  document.getElementById('evLocation').value = '';
+  document.getElementById('evNotes').value = '';
+  document.getElementById('deleteBtn').style.display = 'none';
+  document.getElementById('eventModal').classList.add('open');
+}
+function openEditEvent(ev) {
+  editingId = ev.id;
+  document.getElementById('modalTitle').textContent = 'Editar cita';
+  document.getElementById('evTitle').value = ev.summary || '';
+  document.getElementById('evDate').value = ev.date || '';
+  document.getElementById('evStart').value = ev.timeStart || '';
+  document.getElementById('evEnd').value = ev.timeEnd || '';
+  document.getElementById('evLocation').value = ev.location || '';
+  document.getElementById('evNotes').value = ev.notes || '';
+  document.getElementById('deleteBtn').style.display = '';
+  document.getElementById('eventModal').classList.add('open');
+}
+function closeModal() { document.getElementById('eventModal').classList.remove('open'); }
+
+async function saveEvent() {
+  const title = document.getElementById('evTitle').value.trim();
+  const date  = document.getElementById('evDate').value;
+  if (!title || !date) { alert('El título y fecha son obligatorios.'); return; }
+
+  const ev = {
+    id: editingId || Math.random().toString(36).slice(2),
+    summary: title, date,
+    timeStart: document.getElementById('evStart').value,
+    timeEnd: document.getElementById('evEnd').value,
+    location: document.getElementById('evLocation').value.trim(),
+    notes: document.getElementById('evNotes').value.trim(),
+    source: editingId ? (allEvents().find(e=>e.id===editingId)?.source || 'local') : 'local'
+  };
+
+  // Remove old
+  localEvents = localEvents.filter(e => e.id !== editingId);
+  caldavEvents = caldavEvents.filter(e => e.id !== editingId);
+
+  setStatus('loading', 'Guardando...');
+  // Push to iCloud
+  const ok = await pushEventToiCloud(ev);
+  if (ok) { ev.source = 'icloud'; caldavEvents.push(ev); setStatus('ok','Guardado en iCloud ✓'); }
+  else     { localEvents.push(ev); setStatus('err','Guardado localmente (sin sync)'); }
+
+  closeModal();
+  renderAll();
+}
+
+async function deleteEvent() {
+  if (!editingId) return;
+  if (!confirm('¿Eliminar esta cita?')) return;
+  const ev = allEvents().find(e=>e.id===editingId);
+  if (ev?.source === 'icloud') { setStatus('loading','Eliminando...'); await deleteEventFromiCloud(ev); }
+  caldavEvents = caldavEvents.filter(e=>e.id!==editingId);
+  localEvents  = localEvents.filter(e=>e.id!==editingId);
+  closeModal(); renderAll(); setStatus('ok','Cita eliminada');
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(t) {
+  currentTab = t;
+  document.getElementById('view-cal').style.display   = t==='cal' ? '' : 'none';
+  document.getElementById('view-agenda').style.display = t==='agenda' ? '' : 'none';
+  document.getElementById('tab-cal').classList.toggle('active', t==='cal');
+  document.getElementById('tab-agenda').classList.toggle('active', t==='agenda');
+  if (t==='agenda') renderAgenda();
+}
+
+function changeMonth(d) {
+  currentDate.setMonth(currentDate.getMonth()+d);
+  renderCalendar();
+  document.getElementById('dayEvents').innerHTML='';
+  selectedDate = null;
+}
+
+// ─── STATUS ───────────────────────────────────────────────
+function setStatus(type, msg) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot ' + type;
+  document.getElementById('statusText').textContent = msg;
+}
+
+// Close modal on overlay click
+document.getElementById('eventModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+</script>
+</body>
+</html>
